@@ -1,8 +1,8 @@
 #include <stdio.h>
-#include <json.h>
-#include "functions.h"
+#include  "../json_lib/json.h"
+#include "../funcs/functions.h"
 //vittu mitä paskaa
-//compile with "gcc -I./json_lib -I./funcs code/main.c code/indexer.c -o exes/program" koska vittu
+//compile with "gcc code/main.c code/indexer.c -o exes/[programnimi]" koska ne riippu toisistaan jne jne
 
 int main(void)//man its the main i dunno what to tell you
 {
@@ -15,12 +15,11 @@ int main(void)//man its the main i dunno what to tell you
 
     int keep_going = 0;
     while(keep_going == 0){
-        if(choice == 1){
+        switch(choice)
+        {
+            case 1:
             reader_main();
             keep_going = 1;
-        }
-        else{
-            printf("Choose one");
         }
     }
 
