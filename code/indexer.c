@@ -114,7 +114,7 @@ int json_reader_writer(char filepath[], FILE *index_loc) //lukee annetun json-ti
                 //print
                     if(use_obj_value != NULL && strcmp(use_obj_name->string,"title") == 0)
                     {
-                        fprintf(index_loc, "\"id\": \"");
+                        fprintf(index_loc, "\"title\": \"");
                         fprintf(index_loc, use_obj_value->string);
                 
                         fprintf(index_loc, "\", ");  
@@ -122,7 +122,7 @@ int json_reader_writer(char filepath[], FILE *index_loc) //lukee annetun json-ti
                     }
                     if(use_obj_value != NULL && strcmp(use_obj_name->string,"id") == 0)
                     {
-                        fprintf(index_loc, "\"title\": \"");
+                        fprintf(index_loc, "\"id\": \"");
                         fprintf(index_loc, use_obj_value->string);
                 
                         fprintf(index_loc, "\", ");  
