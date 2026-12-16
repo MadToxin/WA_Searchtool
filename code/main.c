@@ -4,7 +4,8 @@
 //vittu mitä paskaa
 //compile with "gcc code/main.c code/indexer.c -o exes/[programnimi]" koska ne riippu toisistaan jne jne
 
-int main(void)//man its the main i dunno what to tell you
+//man its the main i dunno what to tell you
+int main(void)
 {
     int choice = 0;
 

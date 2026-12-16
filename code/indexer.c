@@ -142,7 +142,7 @@ int json_reader_writer(char filepath[], FILE *index_loc) //lukee annetun json-ti
 
     fprintf(index_loc, "\"path\": \"");
     fprintf(index_loc, filepath);
-    fprintf(index_loc, "\"}\n");  
+    fprintf(index_loc, "\"}\n"); 
 
     fclose(file);
     return(0);
@@ -186,7 +186,9 @@ int indexer(char address[], char dir_address[], FILE *index_loc) //rakennetaan r
         }
     }
 
-    printf("Created index\n");
+    printf("Added ");
+    printf(dir_address);
+    printf(" to file\n");
 
     closedir(address_dir);
 }
@@ -231,6 +233,10 @@ int reader_main(void) // the index machine
     closedir(address);
 
     indexer(real_address, "articles", index);
+
+    indexer(real_address, "categories", index);
+
+    printf("Created index successfully.\n");
 
     fclose(index);
 }
