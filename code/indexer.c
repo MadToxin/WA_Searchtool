@@ -195,7 +195,7 @@ int indexer(char address[], char dir_address[], FILE *index_loc) //rakennetaan r
 
 int reader_main(void) // the index machine
 {
-    printf("Give export folder location:");
+    printf("Give export folder location (using \"\\\"):");
     char str[256] = {0};
 
     int end = 0;
