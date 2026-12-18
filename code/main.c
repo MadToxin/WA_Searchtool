@@ -9,7 +9,7 @@ int main(void)
 {
     int choice = 0;
 
-    printf("Choose program to run:\n1) Indexer\n");
+    printf("Choose program to run:\n1) Indexer\n2) Chronologizer\n");
     //tähän lisää sit kun tulee
     scanf("%i", &choice);
     while ((getchar()) != '\n');
@@ -21,6 +21,12 @@ int main(void)
             case 1:
             reader_main();
             keep_going = 1;
+            break;
+
+            case 2:
+            kronologisoijaMain();
+            keep_going = 1;
+            break;
         }
     }
 
