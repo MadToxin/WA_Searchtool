@@ -4,9 +4,35 @@
 #include "../json_lib/json.h"
 #include "../funcs/functions.h"
 
+/*
+    Tämä tiedosto funktioineen kysyy käyttäjältä haluaako hän kirjoittaa vuosia näkyviin, suorittaa indexer.c:n vai sulkea tämän.
+    Ennen sitä indexerin luoma stuff_index.json-tiedosto käydään rivi kerrallaan läpi, ja sieltä etsitään kaikki json-tiedostot, jotka sisältävät vuosiluvun.
+    Vuosiluvut kirjoitetaan tiedoston otsikon kanssa vuodet.csv-tiedostoon.
+    Vuosiluvut eivät ole jsonissa kronologisessa järjestyksessä jolloin ne eivät ole myöskään kronologisesti csv-tiedostossa.
+    Kronologinen järjestys luodaan luomalla taulukko, johon järjestellään csv:n rivinumerot siihen järjestykseen, että tapahtumien vuodet ovat kronologisessa järjestyksessä.
+        Eli siis taulukon indeksissä 0 on rivinumero, joka vastaa vuodet.csv:n riviä, jossa on varhaisin vuosi. Viimeisessä indeksissä on rivinumero, jossa on uusin vuosi.
+    
+    Kirjoittaminen tapahtuu siten, että ensin etsitään millä taulukon rivillä on ensimmäinen käyttäjän ilmoittaman vuosihaarukan sisään mahtuva tapahtuma ja millä viimeinen.
+    Sitten kirjoitetaan tapahtumat yksi kerrallaan, kunnes ollaan edetty ensimmäisestä viimeiseen.
+    Käänteiskronologisessa järjestyksessä aloituspisteeksi valitaan loppupää ja lopetuspisteeksi valitaan alkupää, muuten samankaltainen toimintaperiaate.
+    
+    Mikäli halutaan kirjoittaa kaikki on syötettävä:
+        -1 -1 -1 y (/n) // Riippuen haluaako kronologisessa vai käänteiskronologisessa.
+    Ensimmäinen on kirjoitettavien lukumäärä
+        -1 ohittaa kirjoituksessa kirjoitusrajan, koska määrä ei ikinä saavuta alle 0.
+    Toinen on aloitusvuosi
+        -1 muuttuu rivinumeroksi 0, jolloin aloitetaan ensimmäisestä rivistä.
+    Kolmas on lopetusvuosi
+        -1 muutetaan rivinumeroksi 32767, koska se on int:n suurin luku, ja tämä laitos räjähtäisi muutenkin, jos se olisi käypä rivi.
+    Neljäs on kronologisuus vai ei
+        Y tai y tarkoittaa, että halutaan tulostaa kronologisesti. Kaikilla muilla merkeillä kirjoitetaan käänteiskronologisesti.
+*/
+
+
 ////// Vuosilukujen hakemisen ja kirjaamisen funktiot
 int vuosiluvunOsuma = 1;
 
+/// Funktio, joka korjaa jsonista otettavan polun toimivaksi // windows on kauhee vehje
 void PolunKorjain(char *rivi) { // Kaunis botchi korjaamaan polku
     // Korvataan kenoviivat kauttaviivoilla tää toimii ainakin mulla windowsilla 
     for (int i = 0; rivi[i] != '\0'; i++) {
@@ -195,7 +221,7 @@ int CsvVuosiKaivaja(FILE *tO, int rivi){
     }
 
     // Siirrytään vuosiluvun alkuun
-    fseek(tO, (alku + jako), SEEK_SET);
+    fseek(tO, (alku + jako + 1), SEEK_SET);
 
     while((c = fgetc(tO)) != '\n'){ // Lasketaan vuosi yksittäisistä merkeistä
         vuosi = vuosi*10 + (c - 48);
@@ -222,7 +248,7 @@ int Jarjestaja(int *kronologinenJarjestys){
     // Järjestellään vuisilukutaulukko
     int vali;
     for(int i = 0; i < riviM -1; i++){
-        if(vuosiRivi[i][0] < vuosiRivi[i+1][0]){ // Tää ei ole tosiaankaan turhan nopea, mutta näillä rivimäärillä tää on riittävän hyvä järjestelyalgoritmi
+        if(vuosiRivi[i][0] > vuosiRivi[i+1][0]){ // Tää ei ole tosiaankaan turhan nopea, mutta näillä rivimäärillä tää on riittävän hyvä järjestelyalgoritmi
             // Vuosiluvun siirto
             vali = vuosiRivi[i+1][0];
             vuosiRivi[i+1][0] = vuosiRivi[i][0];
@@ -258,6 +284,7 @@ int Lapikayja(){ // Miks tätä nyt kutsuis
     }
     
     // Silmukka, jotta käydään läpi kaikki rivit
+    int vuodettomat = 0;
     while(1){
         const char *otsikko;
         const char *polku;
@@ -326,10 +353,14 @@ int Lapikayja(){ // Miks tätä nyt kutsuis
         if(vuosi != -32767){ // Virheellisen vuoden merkkinä toimii int:n negatiivinen pää
             CsvKirjottaja(vuosi, otsikko); 
         }
+        else{
+            vuodettomat++;
+        }
     }
     
     fclose(tO);
 
+    printf("Number of articles without a year: %i\n", vuodettomat);
     return 0; // Great succese
 }
 
@@ -385,23 +416,54 @@ void RiviTulostin(int rivi){
 }
 
 
-/// Funktio, joka kysyttäessä tulostaa artikkelit vuosilukunsa mukaan
+/// Funktio, joka tulostaa artikkelit vuosilukunsa mukaan ohjeistetusti
     // Kuinka monta artikkelia näytetään (kaikki vai vaan osa)
     // Vanhimmasta uusimpaan, uusimmasta vanhimpaan
 int Tulostaja(int monta, int krono, int mista, int mihin, int *jarjestys){
+    printf("\n");
     int riviM = riviLaskin();
-    
-    if(krono){ 
+
+    // Tarkastetaan millä rivillä alku ja loppu kohdat sijaitsevat
+    FILE *tO = fopen("vuodet.csv", "r");
+    // Selvitetään mistän rivi
+    for(int i = 0; i < riviM; i++){
+        int vali = CsvVuosiKaivaja(tO, jarjestys[i]);
+        if(vali >= mista){ // Jos järjestyksessä käyty vuosiluku on suurempi kuin haluttu alotusvuosi, on se haluttu aloitusrivi
+            mista = i;
+            break;
+        }
+    }
+    // Selvitetään mihin rivi
+    if(mihin == 32767){
+        mihin = riviM;
+    }
+    else{
+        for(int i = 0; i < riviM; i++){
+            int vali = CsvVuosiKaivaja(tO, jarjestys[i]);
+            if(vali > mihin){ // Jos järjestyksessä käyty vuosiluku on suurempi kuin haluttu lopetusvuosi, on se haluttu lopetusrivi
+                mihin = i;
+                break;
+            }
+        }
+    }    
+    fclose(tO);
+
+    // Tulostaminen
+    if(krono){
         int i = mista;
-        while(i != monta && i != mihin && i != riviM){
+        while((i - mista) != monta && i != mihin && i != riviM){ 
             RiviTulostin(jarjestys[i]);
             i++;
         }
     }
-    // Vain tietty ajanjakso
-    /*
-        ------------------ Tästä kohalta pitäs jatkaa ------------------
-    */
+    else{
+        int i = mihin;
+        while((mihin - i) != monta && i != mista && i != 0){ 
+            RiviTulostin(jarjestys[i-1]);
+            i--;
+        }
+    }
+    printf("\n");
 }
 
 
@@ -422,31 +484,46 @@ int kronologisoijaMain(){
     }
 
     // Toiminnan valitsin
-    int valinta = 9;
+    int valinta = 2;
     int suorita = 1;
+    int monta = -1;
+    char kronoC = 'n';
+    int krono = 1;
+    int mista = 0;
+    int mihin = -1;
     while(suorita){
         // Toiminnan kysyminen
-        printf("Do you want to:\n1) Print files in chronological order\n2) Print files in reverse chronological order\n3) Print only a portion of the files\n9) Close this window\n0) Run indexer because you forgot\n");
+        printf("Do you want to:\n1) Print files\n2) Run indexer because you forgot\n3) Close this window\n");
         while(scanf(" %i", &valinta) != 1);
 
+
         switch(valinta){
-            case 1: // Tulosta kaikki kronologisessa järjestyksessä
-            Tulostaja(-1, 1, 0, -1, kronologinenJarjestys);
+            case 1: // Tulostusvaihtoehto
+            // Kysytään käyttäjältä kuinka monta tulostetaan, mista tulostetaan ja kronologisesti vai ei
+            printf("How many do you want to print? (-1 = all)\n");
+            scanf(" %i", &monta);
+            printf("Starting from where and ending where? ([from] [to]) (-1 -1 = all)\n");
+            scanf(" %i %i", &mista, &mihin);
+            printf("Do you want to print in chronological order? (y/n))\n");
+            scanf(" %c", &kronoC);
+            if(kronoC == 'y' || kronoC == 'Y'){
+                krono = 1;
+            }
+            else{
+                krono = 0;
+            }
+
+            if(mista == -1){ // Mikäli halutaan koko väliltä, asetetaan rajat bittirajoihin
+                mista = -32767;
+            }
+            if(mihin == -1){
+                mihin = 32767;
+            }
+
+            Tulostaja(monta, krono, mista, mihin, kronologinenJarjestys);
             break;
 
-            case 2: // Tulosta kaikki käänteisessä kronologisessa järjestyksessä
-            /////
-            break;
-
-            case 3: // Tulosta vain haluttu pätkä
-            /////
-            break;
-
-            case 9: // Lopeta ohjelman suorittaminen
-            suorita = 0;
-            break;
-
-            case 0: // Suorita indexer-funktio 
+            case 2: // Suorita indexer-funktio 
             while(getc(stdin) != '\n');
             reader_main();
 
@@ -462,6 +539,10 @@ int kronologisoijaMain(){
                 free(kronologinenJarjestys);
                 return 1;
             }
+            break;
+
+            case 3: // Lopeta ohjelman suorittaminen
+            suorita = 0;
             break;
         }
     }
