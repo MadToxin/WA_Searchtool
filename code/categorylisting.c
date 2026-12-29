@@ -25,8 +25,10 @@ struct json_value_s *file_reader(char path[])//lukee json_tiedoston täysin ja v
 
     fclose(parent_json_file);
 
+    //parsitaan rootti
     struct json_value_s *root = json_parse(buffer, strlen(buffer));
 
+    //tark
     if (root == NULL)
     {
         printf("Error\n");
@@ -40,12 +42,13 @@ struct json_value_s *file_reader(char path[])//lukee json_tiedoston täysin ja v
 
 int category_printer(int path_len, char path[path_len], int depth) //jumalatonta json-säätämistä, jotta saadaan rekursioden rekursio
 {
+    //perus json
     struct json_value_s *root = file_reader(path);
-
     struct json_object_s *parsed_json_obj = json_value_as_object(root);
     struct json_object_element_s *obj = parsed_json_obj->start;
     struct json_string_s *obj_name = obj->name;
 
+    //kaivetaan kategorian children-osio
     while (strcmp(obj_name->string, "children") != 0)
     {
         if(obj->next == NULL)
@@ -66,18 +69,21 @@ int category_printer(int path_len, char path[path_len], int depth) //jumalatonta
 
     while (child_value != NULL)
     {
+        //eli otetaan yhden children-elementin DOM, ja otetaan sieltä täys json-mankeli, ja alkaa alusta vittu jeeee
         struct json_value_s *extracted = json_extract_value(child_value->value);
         struct json_object_s *parsed_children_subsection = json_value_as_object(extracted);
         struct json_object_element_s *chld_obj = parsed_children_subsection->start;
         struct json_string_s *chld_name = chld_obj->name;
 
+        //etitään id
         while (strcmp(chld_name->string, "id") != 0)
         {
             chld_obj = chld_obj->next;
             chld_name = chld_obj->name;
         }
 
-        FILE *index = fopen("G:/apps_n_shit/c_projects/WA_searchtool/stuff_index.json", "r");
+        //avataan indeksi (while-loopin sisällä jee)
+        FILE *index = fopen("stuff_index.json","r");
 
         if (index == NULL)
         {
@@ -87,7 +93,7 @@ int category_printer(int path_len, char path[path_len], int depth) //jumalatonta
         char comp_string[256] = {0};
         int loc_found = 0;
 
-        // etitään categories-kohta
+        // etitään categories-kohta (taas)
         while (loc_found == 0)
         {
             fgets(comp_string, 256, index);
@@ -99,6 +105,9 @@ int category_printer(int path_len, char path[path_len], int depth) //jumalatonta
 
         char use_str[256] = {0};
 
+        //otetaan yksi line
+        // tässä siis etsitään alakategoria id:n perusteella ja heitetään se tähän samaan funktioon rekursioimaan
+        // tähän tarvitaan siis polku, mikä saadaan indeksistä
         while (fgets(use_str, sizeof(use_str), index) != NULL)
         {
             // vejetään newline irti
@@ -110,17 +119,18 @@ int category_printer(int path_len, char path[path_len], int depth) //jumalatonta
                 return (0);
             }
 
-            // json json
+            // json json (nyt siis indeksistä)
             struct json_object_s *parsed_json_obj = json_value_as_object(root_indexsearch);
             struct json_object_element_s *obj = parsed_json_obj->start;
             struct json_string_s *obj_name = obj->name;
 
-            while (strcmp(obj_name->string, "id") != 0)
+            while (strcmp(obj_name->string, "id") != 0) // id
             {
                 obj = obj->next;
                 obj_name = obj->name;
             }
 
+            //otetaan indeksistä revitty id talteen sekä halutun alakategorian id
             struct json_string_s *id_value = json_value_as_string(obj->value);
             struct json_string_s *chld_id_value = json_value_as_string(chld_obj->value);
 
@@ -129,6 +139,7 @@ int category_printer(int path_len, char path[path_len], int depth) //jumalatonta
                 chld_obj = chld_obj->next;
                 chld_name = chld_obj->name;
             }
+            //otetaan nimi talteen
 
             struct json_string_s *cat_name_value = json_value_as_string(chld_obj->value);
 
@@ -142,24 +153,32 @@ int category_printer(int path_len, char path[path_len], int depth) //jumalatonta
                     obj_name = obj->name;
                 }
 
+                //tulostetaan näitä jotenkin kissan näkösiä niin paljon kun ollaan rekursoitu
+                //inception reference
                 for (int i = 0; i < depth; i++)
                 {
                     printf("|__> ");
                 }
                 printf("%s\n", cat_name_value->string);
 
+                //chud_path lmao
+                //heitetään indeksistä saatu alakansion polku uudestaan tälle funktiolle, joten se toistaa ettimisen kunnes
+                //ei löydy alafunktioita enää
                 struct json_string_s *chld_path = json_value_as_string(obj->value);
                 category_printer(chld_path->string_size, chld_path->string, depth + 1);
             }
+
+            //resetoidaan structit
             chld_obj = parsed_children_subsection->start;
             chld_name = chld_obj->name;
             obj = parsed_json_obj->start;
-
             free(root_indexsearch);
         }
 
         child_value = child_value->next;
+        fclose(index);
     }
+
 
     free(root);
 }
@@ -206,6 +225,7 @@ int index_reader(FILE *index) //this reads the index
             obj_name_2 = obj_2->name;
         }
         
+        //otetaan categorian nimi talteen
         struct json_string_s *cat_title_obj = json_value_as_string(obj_2->value);
 
         //kierretään path-osaan
@@ -228,8 +248,7 @@ int index_reader(FILE *index) //this reads the index
 
 int categorizer(void) // the category maker machine
 {
-    //FILE *index = fopen("stuff_index.json","r");
-    FILE *index = fopen("G:/apps_n_shit/c_projects/WA_searchtool/stuff_index.json","r");
+    FILE *index = fopen("stuff_index.json","r");
     
     if(index == NULL)
     {
