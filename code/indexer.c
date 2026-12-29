@@ -218,7 +218,6 @@ int reader_main(void) // the index machine
     }
 
     DIR *address = opendir(real_address);
-    // int *address_mem = malloc(address);
 
     if (address == NULL)
     { // tarkistetaan onko oikea sijainti
