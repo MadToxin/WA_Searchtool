@@ -162,8 +162,8 @@ int category_printer(int path_len, char path[path_len], int depth) //jumalatonta
                 printf("%s\n", cat_name_value->string);
 
                 //chud_path lmao
-                //heitetään indeksistä saatu alakansion polku uudestaan tälle funktiolle, joten se toistaa ettimisen kunnes
-                //ei löydy alafunktioita enää
+                //heitetään indeksistä saatu alakansion polku uudestaan tälle funktiolle, joten se toistaa ettimisen \n
+                //kunnes ei löydy alafunktioita enää
                 struct json_string_s *chld_path = json_value_as_string(obj->value);
                 category_printer(chld_path->string_size, chld_path->string, depth + 1);
             }
@@ -178,7 +178,6 @@ int category_printer(int path_len, char path[path_len], int depth) //jumalatonta
         child_value = child_value->next;
         fclose(index);
     }
-
 
     free(root);
 }

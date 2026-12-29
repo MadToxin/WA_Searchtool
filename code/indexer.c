@@ -242,4 +242,6 @@ int reader_main(void) // the index machine
     printf("Created index successfully.\n");
 
     fclose(index);
+
+    return(0);
 }
